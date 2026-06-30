@@ -1,0 +1,56 @@
+units           lj
+atom_style      hybrid bond sphere dipole
+dimension       3
+boundary        p p p
+
+region          box block 0 34.2 0 34.2 0 34.2
+create_box      1 box 
+
+
+
+region mysphereinside sphere 15.0 15.0 15.0 1.5
+variable n_nodes equal 32
+create_atoms 1 random ${n_nodes} 1234 mysphereinside 
+
+
+mass 1 1.0
+
+
+pair_style soft 1
+pair_coeff * * 0.0
+variable prefactor equal ramp(0,30)
+fix 1 all adapt 1 pair soft a * * v_prefactor
+
+
+timestep 0.0002
+region mysphere sphere 15.0 15.0 15.0 2.83
+fix wall all wall/region mysphere lj93 15.0 1.5 2.5
+
+
+fix 2 all nve
+run 20000
+
+
+unfix wall
+fix wall all wall/region mysphere lj93 50.0 1.5 2.5
+unfix 1
+
+
+pair_style lj/cut 1.68359
+pair_coeff * * 0.000005 1.5 1.68359
+
+fix 3 all langevin 1.5 0.01 100.0 5678
+
+
+neighbor 0.3 bin
+neigh_modify delay 0 every 1 check yes
+comm_modify cutoff 2.5
+
+
+run 500000
+
+
+minimize 0.0 1.0e-8 1000 100000
+
+
+write_data monomer.data

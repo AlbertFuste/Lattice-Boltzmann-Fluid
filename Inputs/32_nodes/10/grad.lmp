@@ -1,0 +1,59 @@
+units           lj
+atom_style      hybrid bond sphere dipole
+dimension       3
+boundary        p p p
+
+region          box block 0 114 0 114 0 114
+create_box      1 box 
+
+pair_style      lj/cut 2.5
+
+
+read_data       monomer.data add append shift 0.0 0.0 0.0
+
+read_data       monomer.data add append shift 4.0 0.0 0.0
+
+read_data       monomer.data add append shift 8.0 0.0 0.0
+
+read_data       monomer.data add append shift 12.0 0.0 0.0
+
+read_data       monomer.data add append shift 16.0 0.0 0.0
+
+read_data       monomer.data add append shift 20.0 0.0 0.0
+
+read_data       monomer.data add append shift 24.0 0.0 0.0
+
+read_data       monomer.data add append shift 28.0 0.0 0.0
+
+read_data       monomer.data add append shift 32.0 0.0 0.0
+
+read_data       monomer.data add append shift 36.0 0.0 0.0
+
+
+set             type 1 diameter 1.0
+mass            1 1.0
+
+fix             cos_rigid all rigid single
+
+timestep        0.0031
+neighbor        1 bin
+neigh_modify    delay 0 check yes
+
+
+fix             forca all addforce 10.0 0.0 0.0
+
+fix             fluid all lb/fluid 1 2.20 0.0166 stencil 3 dx 1.14 noise 0 48279 dumpxdmf 100 Fluid 1
+fix             visc all lb/viscous
+fix             mom all lb/momentum 1
+
+compute         vx all reduce ave vx
+fix             vx_suau all ave/time 1 1 1 c_vx file vx_temporal.dat
+
+thermo_style    custom step pe ke etotal f_fluid f_fluid[1]
+thermo          100
+thermo_modify   lost ignore 
+compute_modify  thermo_temp extra/dof -1000
+
+dump            1 all custom 100 cadena.dipole id type x y z diameter
+
+run             5000

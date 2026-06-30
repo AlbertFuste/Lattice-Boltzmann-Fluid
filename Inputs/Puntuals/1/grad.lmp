@@ -1,0 +1,43 @@
+units           lj
+atom_style      hybrid bond sphere dipole
+dimension       3
+boundary        p p p
+
+region          box block 0 68.4 0 68.4 0 68.4
+create_box      1 box 
+
+create_atoms    1 single 0 15.0 15.0
+
+group           group1 type 1
+
+set             group group1 diameter 1.0
+mass            1 1.0
+
+
+fix             aillada group1 nve
+
+timestep        0.0031
+neighbor        1 bin
+neigh_modify    delay 0 check yes
+
+fix             forca all addforce 0.0 0.0 10.0
+
+fix             fluid all lb/fluid 1 2.20 0.0166 stencil 3 noise 0 48279 dumpxdmf 100 Fluid 1
+fix             visc all lb/viscous
+fix             mom all lb/momentum 1
+
+
+compute         vz all reduce ave vz
+fix             vz_suau all ave/time 1 1 1 c_vz file vz_temporal.dat
+
+thermo_style    custom step pe ke etotal f_fluid f_fluid[1]
+thermo          100
+thermo_modify   lost ignore 
+
+compute_modify  thermo_temp extra/dof -1000
+
+dump            1 all custom 100 grad.dipole id type x y z diameter
+
+
+run             5000
+
